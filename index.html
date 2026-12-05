@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ xem dữ liệu CSV</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {sans: ['Roboto', 'sans-serif']},
+                    colors: {
+                        primary: '#fdca1e',
+                        'primary-hover': '#eab308',
+                        neutral: '#e2e8f0'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #fdca1e;
+            box-shadow: 0 0 0 2px rgba(253, 202, 30, .25);
+        }
+
+        th {
+            white-space: nowrap;
+        }
+
+        td {
+            max-width: 260px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+    <main class="mx-auto max-w-5xl p-4 sm:p-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-5">
+                <h2 class="text-xl font-bold">CSV Viewer</h2>
+                <p class="mt-1 text-sm text-slate-500">Tải lên hoặc dán dữ liệu CSV để xem, tìm kiếm và xuất dữ liệu.
+                </p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-2 block text-sm font-semibold">Tải file CSV</label>
+                    <label for="fileInput"
+                        class="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center transition hover:border-yellow-400 hover:bg-yellow-50">
+                        <span class="text-3xl">📁</span>
+                        <span class="mt-2 text-sm font-semibold">Chọn file CSV</span>
+                        <span class="mt-1 text-xs text-slate-500">Hỗ trợ file .csv</span>
+                    </label>
+                    <input type="file" id="fileInput" accept=".csv,text/csv" class="hidden">
+                    <p id="fileName" class="mt-2 truncate text-xs text-slate-500">Chưa chọn file</p>
+                </div>
+
+                <div>
+                    <label for="csvInput" class="mb-2 block text-sm font-semibold">Hoặc dán dữ liệu CSV</label>
+                    <textarea id="csvInput" rows="4" class="w-full rounded-xl border border-slate-300 p-3 text-sm"
+                        placeholder="Tên,Sản phẩm,Giá&#10;An,Laptop,15000000&#10;Bình,Điện thoại,8000000"></textarea>
+                    <button id="loadTextBtn"
+                        class="mt-2 min-h-10 w-full rounded-xl bg-primary px-4 text-sm font-bold hover:bg-primary-hover">
+                        Đọc dữ liệu
+                    </button>
+                </div>
+            </div>
+
+            <div id="message" class="mt-4 hidden rounded-xl p-3 text-sm"></div>
+        </section>
+
+        <section id="dataSection" class="mt-5 hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                    <h2 class="text-lg font-bold">Dữ liệu CSV</h2>
+                    <p id="dataInfo" class="mt-1 text-sm text-slate-500"></p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="exportCsv"
+                        class="min-h-10 rounded-xl border border-slate-300 px-4 text-sm font-semibold hover:border-yellow-400">
+                        Tải CSV
+                    </button>
+                    <button id="exportJson"
+                        class="min-h-10 rounded-xl bg-primary px-4 text-sm font-bold hover:bg-primary-hover">
+                        Tải JSON
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="searchInput" class="mb-2 block text-sm font-semibold">Tìm kiếm dữ liệu</label>
+                    <input id="searchInput" type="search" placeholder="Nhập nội dung cần tìm..."
+                        class="w-full rounded-xl border border-slate-300 p-3 text-sm">
+                </div>
+                <div>
+                    <label for="sortSelect" class="mb-2 block text-sm font-semibold">Sắp xếp theo cột</label>
+                    <select id="sortSelect" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm">
+                        <option value="">Không sắp xếp</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <p id="resultInfo" class="text-sm text-slate-500"></p>
+                <button id="resetBtn" class="text-sm font-semibold text-slate-600 underline hover:text-black">
+                    Xóa dữ liệu
+                </button>
+            </div>
+
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full min-w-max text-left text-sm">
+                    <thead id="tableHead" class="bg-slate-100 text-slate-700"></thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+
+            <p id="emptyResult" class="hidden py-8 text-center text-sm text-slate-500">Không tìm thấy dữ liệu phù hợp.
+            </p>
+        </section>
+
+        <p class="mt-5 text-center text-xs text-slate-400">Dữ liệu được xử lý trực tiếp trên trình duyệt của bạn.</p>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const csvInput = document.getElementById('csvInput');
+        const fileName = document.getElementById('fileName');
+        const message = document.getElementById('message');
+        const dataSection = document.getElementById('dataSection');
+        const tableHead = document.getElementById('tableHead');
+        const tableBody = document.getElementById('tableBody');
+        const searchInput = document.getElementById('searchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const dataInfo = document.getElementById('dataInfo');
+        const resultInfo = document.getElementById('resultInfo');
+        const emptyResult = document.getElementById('emptyResult');
+
+        let headers = [];
+        let rows = [];
+        let filteredRows = [];
+        let sortColumn = -1;
+        let sortDirection = 1;
+
+        function showMessage(text, type = 'success') {
+            message.textContent = text;
+            message.className = 'mt-4 rounded-xl p-3 text-sm ' +
+                (type === 'error'
+                    ? 'bg-red-50 text-red-700'
+                    : 'bg-green-50 text-green-700');
+        }
+
+        function parseCSV(text) {
+            text = text.replace(/^\uFEFF/, '');
+            const firstLine = text.split(/\r?\n/)[0] || '';
+            const candidates = [',', ';', '\t'];
+            const delimiter = candidates.reduce((best, current) =>
+                firstLine.split(current).length > firstLine.split(best).length ? current : best
+                , ',');
+
+            const result = [];
+            let row = [];
+            let value = '';
+            let insideQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+
+                if (char === '"') {
+                    if (insideQuotes && text[i + 1] === '"') {
+                        value += '"';
+                        i++;
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === delimiter && !insideQuotes) {
+                    row.push(value);
+                    value = '';
+                } else if ((char === '\n' || char === '\r') && !insideQuotes) {
+                    if (char === '\r' && text[i + 1] === '\n') i++;
+                    row.push(value);
+                    if (row.some(cell => cell.trim() !== '')) result.push(row);
+                    row = [];
+                    value = '';
+                } else {
+                    value += char;
+                }
+            }
+
+            row.push(value);
+            if (row.some(cell => cell.trim() !== '')) result.push(row);
+
+            return result;
+        }
+
+        function loadCSV(text) {
+            try {
+                const parsed = parseCSV(text);
+
+                if (parsed.length < 2) {
+                    showMessage('Dữ liệu CSV không hợp lệ hoặc chưa có dòng dữ liệu.', 'error');
+                    return;
+                }
+
+                headers = parsed[0].map((item, index) => item.trim() || `Cột ${index + 1}`);
+                rows = parsed.slice(1).map(row =>
+                    headers.map((_, index) => row[index] ?? '')
+                );
+
+                sortColumn = -1;
+                sortDirection = 1;
+                searchInput.value = '';
+
+                sortSelect.innerHTML = '<option value="">Không sắp xếp</option>';
+                headers.forEach((header, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = header;
+                    sortSelect.appendChild(option);
+                });
+
+                dataSection.classList.remove('hidden');
+                showMessage(`Đã đọc thành công ${rows.length} dòng dữ liệu.`);
+                renderTable();
+
+                dataSection.scrollIntoView({behavior: 'smooth', block: 'start'});
+            } catch (error) {
+                showMessage('Không thể đọc dữ liệu CSV. Vui lòng kiểm tra lại file.', 'error');
+            }
+        }
+
+        function renderTable() {
+            const keyword = searchInput.value.trim().toLowerCase();
+
+            filteredRows = rows.filter(row =>
+                row.some(cell => String(cell).toLowerCase().includes(keyword))
+            );
+
+            if (sortColumn >= 0) {
+                filteredRows.sort((a, b) => {
+                    const valueA = a[sortColumn] || '';
+                    const valueB = b[sortColumn] || '';
+                    return valueA.localeCompare(valueB, 'vi', {
+                        numeric: true,
+                        sensitivity: 'base'
+                    }) * sortDirection;
+                });
+            }
+
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            const headRow = document.createElement('tr');
+
+            headers.forEach(header => {
+                const th = document.createElement('th');
+                th.className = 'px-4 py-3 font-semibold';
+                th.textContent = header;
+                headRow.appendChild(th);
+            });
+
+            tableHead.appendChild(headRow);
+
+            filteredRows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-yellow-50/50';
+
+                row.forEach(cell => {
+                    const td = document.createElement('td');
+                    td.className = 'px-4 py-3 text-slate-600';
+                    td.textContent = cell;
+                    tr.appendChild(td);
+                });
+
+                tableBody.appendChild(tr);
+            });
+
+            dataInfo.textContent = `${headers.length} cột • ${rows.length} dòng dữ liệu`;
+            resultInfo.textContent = `Hiển thị ${filteredRows.length} / ${rows.length} dòng`;
+
+            emptyResult.classList.toggle('hidden', filteredRows.length > 0);
+            tableBody.parentElement.classList.toggle('hidden', filteredRows.length === 0);
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], {type: type + ';charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = filename;
+            link.click();
+
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeCSV(value) {
+            const text = String(value ?? '');
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        fileInput.addEventListener('change', event => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                showMessage('Vui lòng chọn file có định dạng CSV.', 'error');
+                return;
+            }
+
+            fileName.textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = () => loadCSV(reader.result);
+            reader.onerror = () => showMessage('Không thể đọc file. Vui lòng thử lại.', 'error');
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        document.getElementById('loadTextBtn').addEventListener('click', () => {
+            const text = csvInput.value.trim();
+            if (!text) {
+                showMessage('Vui lòng nhập dữ liệu CSV trước.', 'error');
+                return;
+            }
+            fileName.textContent = 'Dữ liệu được dán thủ công';
+            loadCSV(text);
+        });
+
+        searchInput.addEventListener('input', renderTable);
+
+        sortSelect.addEventListener('change', () => {
+            if (sortSelect.value === '') {
+                sortColumn = -1;
+            } else {
+                const selectedColumn = Number(sortSelect.value);
+                if (sortColumn === selectedColumn) {
+                    sortDirection *= -1;
+                } else {
+                    sortColumn = selectedColumn;
+                    sortDirection = 1;
+                }
+            }
+            renderTable();
+        });
+
+        document.getElementById('exportCsv').addEventListener('click', () => {
+            if (!filteredRows.length) return;
+
+            const content = [
+                headers.map(escapeCSV).join(','),
+                ...filteredRows.map(row => row.map(escapeCSV).join(','))
+            ].join('\r\n');
+
+            downloadFile('\uFEFF' + content, 'du-lieu.csv', 'text/csv');
+        });
+
+        document.getElementById('exportJson').addEventListener('click', () => {
+            if (!filteredRows.length) return;
+
+            const json = filteredRows.map(row => {
+                const object = {};
+                headers.forEach((header, index) => {
+                    object[header] = row[index] ?? '';
+                });
+                return object;
+            });
+
+            downloadFile(
+                JSON.stringify(json, null, 2),
+                'du-lieu.json',
+                'application/json'
+            );
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            headers = [];
+            rows = [];
+            filteredRows = [];
+            csvInput.value = '';
+            fileInput.value = '';
+            fileName.textContent = 'Chưa chọn file';
+            searchInput.value = '';
+            sortSelect.innerHTML = '<option value="">Không sắp xếp</option>';
+            dataSection.classList.add('hidden');
+            message.classList.add('hidden');
+        });
+
+        loadCSV(
+            'Tên,Sản phẩm,Giá,Số lượng\n' +
+            'An,Laptop,15000000,2\n' +
+            'Bình,Điện thoại,8000000,5\n' +
+            'Chi,Chuột máy tính,350000,10\n' +
+            'Dũng,Bàn phím,750000,4'
+        );
+        message.classList.add('hidden');
+    </script>
+</body>
+
+</html>
